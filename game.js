@@ -154,13 +154,14 @@ function createVehicle(level, vehicleIndex, position) {
   const spec=vehicles[vehicleIndex], chassisMaterial=mat(spec.color,.35,.32), dark=mat('#20292b',.5,.24), glass=mat('#294a50',.2,.34), trim=mat(level.accent,.28,.2,new THREE.Color(level.accent).multiplyScalar(.18));
   const body=new CANNON.Body({mass:spec.mass,linearDamping:.12,angularDamping:.48,material:new CANNON.Material('vehicle')});
   const size=vehicleIndex===1 ? new CANNON.Vec3(.64,.42,1.12):vehicleIndex===2?new CANNON.Vec3(1.05,.68,1.42):new CANNON.Vec3(.88,.52,1.25);
-  body.addShape(new CANNON.Box(size));body.position.set(...position);body.allowSleep=false;world.addBody(body);
+  body.addShape(new CANNON.Box(size));body.position.set(...position);body.collisionFilterGroup=1;body.collisionFilterMask=1;body.allowSleep=false;world.addBody(body);
   const group=new THREE.Group();runGroup.add(group);vehicleParts=[];
   const width=vehicleIndex===1?1.15:vehicleIndex===2?2.18:1.82, height=vehicleIndex===2?.75:.56, length=vehicleIndex===1?2.25:2.72;
-  vehicleParts.push(addBoxMesh(group,'chassis',[width,height,length],chassisMaterial,[0,0,0]));
-  vehicleParts.push(addBoxMesh(group,'hood',[width*.84,.24,length*.36],chassisMaterial,[0,height*.4,length*.24]));
-  vehicleParts.push(addBoxMesh(group,'cabin',[width*.72,.61,length*.36],glass,[0,height*.83,-length*.12]));
-  vehicleParts.push(addBoxMesh(group,'roof',[width*.74,.11,length*.39],chassisMaterial,[0,height*1.35,-length*.12]));
+  vehicleParts.push(addBoxMesh(group,'open-stunt-chassis',[width,height*.66,length],chassisMaterial,[0,-height*.14,0]));
+  vehicleParts.push(addBoxMesh(group,'short-hood',[width*.84,.16,length*.28],chassisMaterial,[0,height*.24,length*.3]));
+  // Open launch seat and low back pad leave the rider visible instead of enclosing them in a cabin.
+  vehicleParts.push(addBoxMesh(group,'seat-cushion',[width*.48,.12,.58],dark,[0,height*.48,-length*.2]));
+  vehicleParts.push(addBoxMesh(group,'seat-back',[width*.44,.48,.12],glass,[0,height*.86,-length*.39],[-.12,0,0]));
   vehicleParts.push(addBoxMesh(group,'bumper',[width*1.04,.15,.22],dark,[0,-height*.35,length*.48]));
   vehicleParts.push(addBoxMesh(group,'front-trim',[width*.78,.09,.05],trim,[0,height*.16,length*.51]));
   const wheels=[];const tireGeo=new THREE.CylinderGeometry(vehicleIndex===2?.47:.36,vehicleIndex===2?.47:.36,.27,20);const rimGeo=new THREE.CylinderGeometry(vehicleIndex===2?.22:.18,vehicleIndex===2?.22:.18,.285,16);
@@ -179,12 +180,14 @@ function createVehicle(level, vehicleIndex, position) {
 function createRagdoll(level) {
   const baseZ=vehicle.body.position.z, baseX=vehicle.body.position.x;
   const clothing=mat('#e5dfc8',.66), suit=mat(level.secondary,.56,.05), helmet=mat(level.accent,.26,.18,new THREE.Color(level.accent).multiplyScalar(.12)), shoe=mat('#20292b',.6);
+  // A deliberately upright, bent-knee launch-seat pose. The rider is not trapped
+  // inside the ride: the low open chassis stays below the pelvis and the feet clear its nose.
   const spec=[
-    ['pelvis',0,1.12,0,.24,'box'],['chest',0,1.69,0,.29,'box'],['head',0,2.18,0,.2,'sphere'],
-    ['shoulderL',-.31,1.75,0,.16,'sphere'],['elbowL',-.48,1.52,.04,.13,'sphere'],['handL',-.55,1.3,.06,.12,'sphere'],
-    ['shoulderR',.31,1.75,0,.16,'sphere'],['elbowR',.48,1.52,.04,.13,'sphere'],['handR',.55,1.3,.06,.12,'sphere'],
-    ['hipL',-.16,.98,0,.17,'sphere'],['kneeL',-.21,.69,.08,.14,'sphere'],['footL',-.21,.4,.19,.14,'sphere'],
-    ['hipR',.16,.98,0,.17,'sphere'],['kneeR',.21,.69,.08,.14,'sphere'],['footR',.21,.4,.19,.14,'sphere']
+    ['pelvis',0,.48,-.34,.24,'box'],['chest',0,.96,-.34,.29,'box'],['head',0,1.45,-.34,.2,'sphere'],
+    ['shoulderL',-.31,1.01,-.34,.16,'sphere'],['elbowL',-.48,.78,-.03,.13,'sphere'],['handL',-.55,.56,.24,.12,'sphere'],
+    ['shoulderR',.31,1.01,-.34,.16,'sphere'],['elbowR',.48,.78,-.03,.13,'sphere'],['handR',.55,.56,.24,.12,'sphere'],
+    ['hipL',-.16,.31,-.27,.17,'sphere'],['kneeL',-.21,.28,.38,.14,'sphere'],['footL',-.21,.12,1.35,.14,'sphere'],
+    ['hipR',.16,.31,-.27,.17,'sphere'],['kneeR',.21,.28,.38,.14,'sphere'],['footR',.21,.12,1.35,.14,'sphere']
   ];
   const bodies={}, meshes={};
   for(const [name,x,y,z,r,shape] of spec){
@@ -192,7 +195,9 @@ function createRagdoll(level) {
     const body=new CANNON.Body({mass,linearDamping:.08,angularDamping:.3,material:new CANNON.Material('ragdoll')});
     if(shape==='box')body.addShape(new CANNON.Box(name==='chest'?new CANNON.Vec3(.28,.28,.17):new CANNON.Vec3(.22,.16,.17)));
     else body.addShape(new CANNON.Sphere(r));
-    body.position.set(baseX+x, y, baseZ+z);body.allowSleep=false;world.addBody(body);bodies[name]=body;
+    body.position.set(baseX+x, vehicle.body.position.y+y, baseZ+z);
+    // Keep the rider out of the chassis collision volume; only the rider meets the course.
+    body.collisionFilterGroup=2;body.collisionFilterMask=1;body.allowSleep=false;world.addBody(body);bodies[name]=body;
     const geom=shape==='box'?new THREE.BoxGeometry(name==='chest'?.52:.4,name==='chest'?.55:.31,.33):new THREE.SphereGeometry(r,16,12);
     let material=name==='head'?helmet:(name==='pelvis'||name.includes('hip')||name.includes('knee')||name.includes('foot'))?suit:clothing;
     const mesh=new THREE.Mesh(geom,material);mesh.castShadow=true;mesh.receiveShadow=true;runGroup.add(mesh);meshes[name]=mesh;ragVisuals.push({body,mesh,name});
@@ -201,9 +206,15 @@ function createRagdoll(level) {
   const joints=[['pelvis','chest'],['chest','head'],['chest','shoulderL'],['shoulderL','elbowL'],['elbowL','handL'],['chest','shoulderR'],['shoulderR','elbowR'],['elbowR','handR'],['pelvis','hipL'],['hipL','kneeL'],['kneeL','footL'],['pelvis','hipR'],['hipR','kneeR'],['kneeR','footR']];
   for(const [a,b] of joints){const A=bodies[a],B=bodies[b];const p=new CANNON.Vec3((A.position.x+B.position.x)/2,(A.position.y+B.position.y)/2,(A.position.z+B.position.z)/2);const localA=A.pointToLocalFrame(p),localB=B.pointToLocalFrame(p);world.addConstraint(new CANNON.PointToPointConstraint(A,localA,B,localB,1e5));}
   for(const [a,b,name,material,radius] of linkDefs){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,1,10),material);mesh.castShadow=true;runGroup.add(mesh);ragLinks.push({a:bodies[a],b:bodies[b],mesh});}
-  const harnessPoint=new CANNON.Vec3(vehicle.body.position.x,vehicle.body.position.y+.49,vehicle.body.position.z-.08);
-  const localV=vehicle.body.pointToLocalFrame(harnessPoint),localChest=bodies.chest.pointToLocalFrame(harnessPoint);
-  harness=new CANNON.PointToPointConstraint(vehicle.body,localV,bodies.chest,localChest,1e5);world.addConstraint(harness);
+  // Two seat anchors keep the torso from sinking through the open ride while seated.
+  // Eject removes both in one step so the full articulated body becomes free-flight.
+  harness=[];
+  for(const name of ['pelvis','chest']){
+    const riderBody=bodies[name], anchor=riderBody.position.clone();
+    const localVehicle=vehicle.body.pointToLocalFrame(anchor),localRider=riderBody.pointToLocalFrame(anchor);
+    const seatConstraint=new CANNON.PointToPointConstraint(vehicle.body,localVehicle,riderBody,localRider,1e5);
+    world.addConstraint(seatConstraint);harness.push(seatConstraint);
+  }
   return {bodies,meshes};
 }
 function setViewMode(mode) {
@@ -234,12 +245,16 @@ function startRun() {
 }
 function eject() {
   if(runState!=='playing'||freeFlight||!rag)return;
-  freeFlight=true;if(harness){world.removeConstraint(harness);harness=null;}
+  freeFlight=true;
+  if(harness){for(const constraint of harness)world.removeConstraint(constraint);harness=null;}
   const forward=(keyState['ArrowUp']||keyState['w']||keyState['W']||touchState.drive)?1:0.65;
   for(const [name,body] of Object.entries(rag.bodies)) {
-    const spread=(Math.random()-.5)*3;
-    body.applyImpulse(new CANNON.Vec3(spread,body.mass*(name==='chest'?7.2:name==='head'?2.8:1.6),body.mass*(name==='chest'?8.8:5.5)*forward),body.position);
-    body.angularVelocity.set((Math.random()-.5)*8,(Math.random()-.5)*9,(Math.random()-.5)*8);
+    // Carry the ride's momentum into the flight, then add a controlled burst and tumble.
+    body.collisionFilterMask=3;
+    body.velocity.set(vehicle.body.velocity.x,vehicle.body.velocity.y,vehicle.body.velocity.z);
+    const spread=(Math.random()-.5)*2.2;
+    body.applyImpulse(new CANNON.Vec3(spread*body.mass,body.mass*(name==='chest'?6.4:name==='head'?2.2:1.2),body.mass*(name==='chest'?5.8:3.2)*forward),body.position);
+    body.angularVelocity.set((Math.random()-.5)*5,(Math.random()-.5)*6,(Math.random()-.5)*5);
   }
   vehicle.body.velocity.y+=1.8;showToast('EJECT! LET IT RIP');
 }
@@ -338,7 +353,7 @@ function animate() {
   updateCamera(dt);renderer.render(scene,camera);
 }
 
-// Menu preview: course pieces and a glossy parked ride anchor the title screen in the 3D world.
+// Menu preview: low open stunt chassis with a deliberately visible seated ragdoll.
 function buildPreview() {
   const level=levels[selectedLevel];scene.background.set(level.sky);scene.fog.color.set(level.fog);
   if(previewGroup)clearGroup(previewGroup);previewGroup=new THREE.Group();scene.add(previewGroup);
@@ -346,21 +361,31 @@ function buildPreview() {
   addBoxMesh(previewGroup,'preview-floor',[250,.3,240],mat(level.ground,.9),[0,-.79,34]);
   for(let z=-20;z<110;z+=12)addBoxMesh(previewGroup,'preview-stripe',[.1,.04,4],mat(level.accent,.35,.12,new THREE.Color(level.accent).multiplyScalar(.2)),[0,.01,z]);
   for(const x of [-9,9])addBoxMesh(previewGroup,'preview-edge',[.18,.24,130],mat(level.accent,.34,.1),[x,.05,34]);
-  const spec=vehicles[selectedVehicle], bodyMat=mat(spec.color,.32,.3), glass=mat('#254950',.22,.32), dark=mat('#1e2526',.4,.15),accent=mat(level.accent,.25,.15,new THREE.Color(level.accent).multiplyScalar(.2));
-  const car=new THREE.Group();previewGroup.add(car);car.position.set(0,.35,0);car.rotation.y=-.12;
+  const spec=vehicles[selectedVehicle], bodyMat=mat(spec.color,.32,.3), dark=mat('#1e2526',.4,.15),accent=mat(level.accent,.25,.15,new THREE.Color(level.accent).multiplyScalar(.2));
+  const chassis=new THREE.Group();previewGroup.add(chassis);chassis.position.set(0,.38,0);chassis.rotation.y=-.12;
   const width=selectedVehicle===1?1.25:selectedVehicle===2?2.35:1.95;
-  addBoxMesh(car,'show-car',[width,.62,3.1],bodyMat,[0,.25,0]);addBoxMesh(car,'hood',[width*.88,.28,1.02],bodyMat,[0,.62,.83]);addBoxMesh(car,'windshield',[width*.72,.68,1.08],glass,[0,.85,-.16]);addBoxMesh(car,'roof',[width*.76,.13,1.2],bodyMat,[0,1.2,-.18]);
-  for(const x of [-width*.48,width*.48])for(const z of [-.97,.97]){const t=new THREE.Mesh(new THREE.CylinderGeometry(selectedVehicle===2?.49:.38,selectedVehicle===2?.49:.38,.29,24),dark);t.rotation.z=Math.PI/2;t.position.set(x,-.04,z);t.castShadow=true;car.add(t);const r=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.3,20),accent);r.rotation.z=Math.PI/2;r.position.set(x*1.01,-.04,z);car.add(r);}
-  // A sculpted mannequin preview, built from connected cylinders and bright armor accents.
-  const human=new THREE.Group();car.add(human);human.position.set(.03,1.45,-.08);human.rotation.x=-.14;
+  addBoxMesh(chassis,'open-deck',[width*.82,.22,2.55],dark,[0,.18,-.05]);
+  addBoxMesh(chassis,'front-bumper',[width,.15,.24],bodyMat,[0,.22,1.34]);
+  addBoxMesh(chassis,'rear-bumper',[width,.15,.24],bodyMat,[0,.22,-1.34]);
+  for(const x of [-width*.48,width*.48]){
+    addBoxMesh(chassis,'side-rail',[.12,.13,2.2],bodyMat,[x,.42,-.05]);
+    for(const z of [-.97,.97]){
+      const wheel=new THREE.Mesh(new THREE.CylinderGeometry(selectedVehicle===2?.49:.38,selectedVehicle===2?.49:.38,.29,24),dark);
+      wheel.rotation.z=Math.PI/2;wheel.position.set(x,-.04,z);wheel.castShadow=true;chassis.add(wheel);
+      const rim=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.3,20),accent);rim.rotation.z=Math.PI/2;rim.position.set(x*1.01,-.04,z);chassis.add(rim);
+    }
+  }
+  // Keep the rider visibly seated above the open deck; no cabin or roof surrounds him.
+  const human=new THREE.Group();chassis.add(human);human.position.set(.03,1.18,-.08);human.rotation.x=-.06;
   const skin=mat('#e3d9bd',.72),suit=mat(level.secondary,.45,.08),helmet=mat(level.accent,.24,.2,new THREE.Color(level.accent).multiplyScalar(.18));
   const sphere=(r,m,pos)=>{const a=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);a.position.set(...pos);a.castShadow=true;human.add(a);return a;};
   const limb=(from,to,r,m)=>{const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.78,r,b.distanceTo(a),12),m);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());mesh.castShadow=true;human.add(mesh);};
-  sphere(.27,suit,[0,.24,0]);sphere(.2,helmet,[0,.7,0]);
-  limb([0,.12,0],[-.2,-.42,.25],.14,suit);limb([0,.12,0],[.22,-.42,.25],.14,suit);
-  limb([-.2,-.42,.25],[-.23,-.83,.18],.11,skin);limb([.22,-.42,.25],[.25,-.83,.18],.11,skin);
-  limb([-.22,.37,0],[-.47,.12,.17],.09,skin);limb([.22,.37,0],[.5,.16,.15],.09,skin);
-  limb([-.47,.12,.17],[-.42,-.08,.24],.075,suit);limb([.5,.16,.15],[.42,-.05,.24],.075,suit);
+  sphere(.31,suit,[0,.28,0]);sphere(.36,suit,[0,.86,0]);sphere(.24,helmet,[0,1.42,-.03]);
+  limb([-.18,.56,-.02],[-.32,.28,.36],.16,suit);limb([.18,.56,-.02],[.32,.28,.36],.16,suit);
+  limb([-.32,.28,.36],[-.36,.12,1.28],.13,suit);limb([.32,.28,.36],[.36,.12,1.28],.13,suit);
+  limb([-.28,.82,-.02],[-.48,.56,.24],.11,skin);limb([.28,.82,-.02],[.48,.56,.24],.11,skin);
+  limb([-.48,.56,.24],[-.58,.31,.42],.09,suit);limb([.48,.56,.24],[.58,.31,.42],.09,suit);
+  addBoxMesh(human,'hand-left',[.18,.12,.18],skin,[-.58,.27,.43]);addBoxMesh(human,'hand-right',[.18,.12,.18],skin,[.58,.27,.43]);
   // floating course props
   for(const [x,z] of [[-5,8],[5,18],[-4,29],[4,43]]){const r=new THREE.Mesh(new THREE.TorusGeometry(.8,.045,8,32),accent);r.position.set(x,2.5,z);r.rotation.y=.5;previewGroup.add(r);}
 }
