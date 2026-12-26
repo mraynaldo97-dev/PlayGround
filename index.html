@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#07141d" />
+  <title>Crash Course — Ragdoll Run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game-canvas" aria-label="3D ragdoll stunt game"></canvas>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Crash Course home"><span class="brand-mark">CC</span><span>CRASH<span class="brand-light">COURSE</span></span></a>
+      <div class="top-chip"><span class="live-dot"></span> STUNT SESSION <span class="top-divider"></span><span id="top-level">LEVEL 01</span></div>
+      <button id="sound-btn" class="icon-btn" aria-label="Toggle sound">♫ <span>SOUND</span></button>
+    </header>
+
+    <section id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="metric-card"><span class="metric-label">DISTANCE</span><strong><span id="distance">000</span><small>m</small></strong><div class="progress-track"><i id="progress-fill"></i></div></div>
+        <div class="metric-card score-card"><span class="metric-label">STUNT SCORE</span><strong id="score">00000</strong><span class="score-flare">✦</span></div>
+      </div>
+      <div class="hud-right">
+        <div class="boost-card"><div class="boost-icon">⚡</div><div><span class="metric-label">BOOST CELL</span><strong id="boost-count">× 02</strong></div><button id="boost-use" class="boost-use">USE <kbd>F</kbd></button></div>
+        <button id="pause-btn" class="pause-btn" aria-label="Pause">Ⅱ</button>
+      </div>
+      <div class="level-banner" id="level-banner"><span class="banner-star">✦</span><span id="banner-text">READY TO ROLL?</span></div>
+      <div class="controls-hint" id="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE <span>·</span> <kbd>SPACE</kbd> EJECT <span>·</span> <kbd>F</kbd> BOOST</div>
+    </section>
+
+    <section id="start-screen" class="screen">
+      <div class="start-layout">
+        <div class="intro-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> PHYSICS-POWERED STUNT RUNNER</div>
+          <h1>BUCKLE<br>UP<span class="period">.</span><br><span class="outline-text">FLY OUT.</span></h1>
+          <p>Drive the course. Hit the launch. Let physics do the rest.</p>
+          <div class="level-picker">
+            <div class="picker-heading"><span>CHOOSE YOUR RUN</span><span class="picker-count">01 — 03</span></div>
+            <div class="level-options">
+              <button class="level-option selected" data-level="0"><span class="level-number">01</span><span class="level-info"><b>NEON DISTRICT</b><small>Traffic · ramps · wrecking balls</small></span><i>↗</i></button>
+              <button class="level-option" data-level="1"><span class="level-number">02</span><span class="level-info"><b>REDROCK RALLY</b><small>Canyon · crushers · big air</small></span><i>↗</i></button>
+              <button class="level-option" data-level="2"><span class="level-number">03</span><span class="level-info"><b>FROSTBITE LAB</b><small>Ice · lasers · low gravity</small></span><i>↗</i></button>
+            </div>
+          </div>
+          <div class="vehicle-picker">
+            <div class="picker-heading"><span>PICK YOUR RIDE</span><span class="vehicle-name" id="vehicle-label">THE BRUISER</span></div>
+            <div class="vehicle-options">
+              <button class="vehicle-option selected" data-vehicle="0"><span class="vehicle-icon">▰</span><b>BRUISER</b><small>ALL-ROUND</small></button>
+              <button class="vehicle-option" data-vehicle="1"><span class="vehicle-icon bike-icon">◢</span><b>ZIPPER</b><small>QUICK & LIGHT</small></button>
+              <button class="vehicle-option" data-vehicle="2"><span class="vehicle-icon">▰</span><b>MONSTER</b><small>HEAVY HITTER</small></button>
+            </div>
+          </div>
+          <button id="start-btn" class="start-btn"><span>START THE RUN</span><b>↗</b></button>
+          <div class="desktop-note"><span>⌨</span> BEST WITH KEYBOARD <span class="note-sep">/</span> TOUCH CONTROLS SUPPORTED</div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+          <div class="hero-sticker sticker-top"><span>REAL</span><b>RAGDOLL<br>PHYSICS</b></div>
+          <div class="hero-sticker sticker-side"><span>NO</span><b>BRAKES<br>NEEDED</b></div>
+          <div class="hero-arrow">↘</div>
+          <div class="hero-caption"><span>01</span> — PRESS PLAY, LEAVE YOUR COMFORT ZONE</div>
+        </div>
+      </div>
+      <div class="start-footer"><span>CRASH COURSE <i>®</i></span><span>BUILT FOR BAD DECISIONS</span><span>V 1.0.4 <b>●</b></span></div>
+    </section>
+
+    <section id="pause-screen" class="screen modal-screen hidden">
+      <div class="modal-card"><div class="eyebrow"><span class="eyebrow-line"></span> TIME OUT</div><h2>TAKE A<br><span class="outline-text">BREATHER.</span></h2><p>Your ragdoll's still got places to be.</p><button id="resume-btn" class="start-btn"><span>BACK TO IT</span><b>↗</b></button><button id="quit-btn" class="text-btn">END THIS RUN</button></div>
+    </section>
+
+    <section id="finish-screen" class="screen modal-screen hidden">
+      <div class="modal-card"><div class="eyebrow"><span class="eyebrow-line"></span> RUN COMPLETE</div><h2>THAT WAS<br><span class="outline-text">A LOT.</span></h2><div class="result-stats"><div><small>DISTANCE</small><strong id="final-distance">000 m</strong></div><div><small>STUNT SCORE</small><strong id="final-score">00000</strong></div></div><button id="again-btn" class="start-btn"><span>RUN IT BACK</span><b>↗</b></button><button id="menu-btn" class="text-btn">CHANGE LEVEL / RIDE</button></div>
+    </section>
+
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="steer-pad"><button data-control="left" aria-label="Steer left">←</button><button data-control="right" aria-label="Steer right">→</button></div>
+      <div class="action-pad"><button data-control="eject" class="touch-eject">EJECT</button><button data-control="boost" class="touch-boost">⚡ BOOST</button><button data-control="drive" class="touch-drive">DRIVE ↑</button></div>
+    </div>
+    <div class="game-footer"><span>CC<span class="footer-dot">●</span> STUNT LAB</span><span class="footer-center">EVERY IMPACT IS A NEW HIGH SCORE</span><span id="fps-label">3D PHYSICS <b>●</b></span></div>
+    <div id="toast" class="toast"></div>
+  </main>
+  <script type="importmap">
+    {"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}
+  </script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
