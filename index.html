@@ -26,13 +26,15 @@
       <div class="hud-left">
         <div class="metric-card"><span class="metric-label">DISTANCE</span><strong><span id="distance">000</span><small>m</small></strong><div class="progress-track"><i id="progress-fill"></i></div></div>
         <div class="metric-card score-card"><span class="metric-label">STUNT SCORE</span><strong id="score">00000</strong><span class="score-flare">✦</span></div>
+        <div class="push-card" id="push-card"><div class="push-heading"><span class="metric-label">PUSH POWER</span><strong id="push-value">00%</strong></div><div class="push-track"><i id="push-fill"></i></div><small>HOLD <kbd>SPACE</kbd> · RELEASE TO LAUNCH</small></div>
       </div>
       <div class="hud-right">
         <div class="boost-card"><div class="boost-icon">⚡</div><div><span class="metric-label">BOOST CELL</span><strong id="boost-count">× 02</strong></div><button id="boost-use" class="boost-use">USE <kbd>F</kbd></button></div>
         <button id="pause-btn" class="pause-btn" aria-label="Pause">Ⅱ</button>
       </div>
       <div class="level-banner" id="level-banner"><span class="banner-star">✦</span><span id="banner-text">READY TO ROLL?</span></div>
-      <div class="controls-hint" id="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE <span>·</span> <kbd>SPACE</kbd> EJECT <span>·</span> <kbd>F</kbd> BOOST</div>
+      <div class="run-pose-picker"><span>POSE</span><button id="pose-prev" aria-label="Previous ragdoll pose">‹</button><strong id="pose-name">LAUNCH</strong><button id="pose-next" aria-label="Next ragdoll pose">›</button></div>
+      <div class="controls-hint" id="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> DRIVE <span>·</span> HOLD <kbd>SPACE</kbd> / RELEASE TO LAUNCH <span>·</span> <kbd>F</kbd> BOOST</div>
     </section>
 
     <section id="start-screen" class="screen">
@@ -55,6 +57,14 @@
               <button class="vehicle-option selected" data-vehicle="0"><span class="vehicle-icon">▰</span><b>BRUISER</b><small>ALL-ROUND</small></button>
               <button class="vehicle-option" data-vehicle="1"><span class="vehicle-icon bike-icon">◢</span><b>ZIPPER</b><small>QUICK & LIGHT</small></button>
               <button class="vehicle-option" data-vehicle="2"><span class="vehicle-icon">▰</span><b>MONSTER</b><small>HEAVY HITTER</small></button>
+            </div>
+          </div>
+          <div class="pose-picker">
+            <div class="picker-heading"><span>CHOOSE YOUR STUNT POSE</span><span class="pose-tip">CHANGE ANYTIME</span></div>
+            <div class="pose-options">
+              <button class="pose-option selected" data-pose="0"><b>LAUNCH</b><small>SEATED / BALANCED</small></button>
+              <button class="pose-option" data-pose="1"><b>TUCK</b><small>COMPACT / FAST</small></button>
+              <button class="pose-option" data-pose="2"><b>STAR</b><small>WIDE / WILD</small></button>
             </div>
           </div>
           <button id="start-btn" class="start-btn"><span>START THE RUN</span><b>↗</b></button>
@@ -81,7 +91,7 @@
 
     <div id="touch-controls" class="touch-controls hidden">
       <div class="steer-pad"><button data-control="left" aria-label="Steer left">←</button><button data-control="right" aria-label="Steer right">→</button></div>
-      <div class="action-pad"><button data-control="eject" class="touch-eject">EJECT</button><button data-control="boost" class="touch-boost">⚡ BOOST</button><button data-control="drive" class="touch-drive">DRIVE ↑</button></div>
+      <div class="action-pad"><button data-control="eject" class="touch-eject">HOLD<br>TO LAUNCH</button><button data-control="boost" class="touch-boost">⚡ BOOST</button><button data-control="drive" class="touch-drive">DRIVE ↑</button></div>
     </div>
     <div class="game-footer"><span>CC<span class="footer-dot">●</span> STUNT LAB</span><span class="footer-center">EVERY IMPACT IS A NEW HIGH SCORE</span><span id="fps-label">3D PHYSICS <b>●</b></span></div>
     <div id="toast" class="toast"></div>

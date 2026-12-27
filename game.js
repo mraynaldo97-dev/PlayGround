@@ -23,9 +23,9 @@ scene.add(sun);
 const fill = new THREE.PointLight(0x56e6d4, 18, 38); fill.position.set(6, 8, 8); scene.add(fill);
 const clock = new THREE.Clock();
 let world = null, runGroup = null, previewGroup = null, vehicle = null, rag = null, harness = null;
-let pickups = [], obstacles = [], vehicleParts = [], ragLinks = [], ragVisuals = [], debris = [];
-let selectedLevel = 0, selectedVehicle = 0, boostCount = 2, score = 0, runState = 'menu', distance = 0, runStartZ = 4, crashScore = 0, lastScoreAt = 0, cameraTarget = new THREE.Vector3(0, 1.1, 5);
-let keyState = {}, touchState = {}, freeFlight = false, boostTimer = 0, activeLevel = null, speed = 0, muted = false, bannerTimer = 0, toastTimer = 0, lastTime = 0;
+let pickups = [], obstacles = [], vehicleParts = [], ragLinks = [], ragVisuals = [], ragConstraints = [], ragJointDefs = [], debris = [];
+let selectedLevel = 0, selectedVehicle = 0, selectedPose = 0, boostCount = 2, score = 0, runState = 'menu', distance = 0, runStartZ = 4, crashScore = 0, lastScoreAt = 0, cameraTarget = new THREE.Vector3(0, 1.1, 5);
+let keyState = {}, touchState = {}, freeFlight = false, chargingPush = false, pushCharge = 0, boostTimer = 0, activeLevel = null, speed = 0, muted = false, bannerTimer = 0, toastTimer = 0, lastTime = 0;
 const RUN_LENGTH = 238;
 const levels = [
   { name: 'NEON DISTRICT', label: '01', sky: '#10252b', ground: '#243a3b', road: '#17292d', accent: '#d8ff39', secondary: '#ff6542', fog: '#10252b', obstacles: [[22,'ramp'],[38,'barrier'],[53,'cars'],[71,'ramp'],[91,'hammer'],[111,'barrier'],[129,'cars'],[149,'ramp'],[170,'hammer'],[189,'barrier'],[208,'ramp'],[222,'cars']], backdrop: 'city' },
@@ -37,6 +37,7 @@ const vehicles = [
   { name: 'THE ZIPPER', color: '#5edacc', base: 9, max: 16, boost: 16, mass: 145 },
   { name: 'THE MONSTER', color: '#a4d136', base: 6.4, max: 11, boost: 11, mass: 340 }
 ];
+const ragPoseNames = ['LAUNCH', 'TUCK', 'STAR'];
 const mat = (color, roughness=.65, metalness=.05, emissive=0x000000) => new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity: emissive ? .8 : 0 });
 const addBoxMesh = (parent, name, size, material, pos, rotation = null) => {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material); mesh.name = name; mesh.position.set(...pos); if (rotation) mesh.rotation.set(...rotation); mesh.castShadow = true; mesh.receiveShadow = true; parent.add(mesh); return mesh;
@@ -154,7 +155,8 @@ function createVehicle(level, vehicleIndex, position) {
   const spec=vehicles[vehicleIndex], chassisMaterial=mat(spec.color,.35,.32), dark=mat('#20292b',.5,.24), glass=mat('#294a50',.2,.34), trim=mat(level.accent,.28,.2,new THREE.Color(level.accent).multiplyScalar(.18));
   const body=new CANNON.Body({mass:spec.mass,linearDamping:.12,angularDamping:.48,material:new CANNON.Material('vehicle')});
   const size=vehicleIndex===1 ? new CANNON.Vec3(.64,.42,1.12):vehicleIndex===2?new CANNON.Vec3(1.05,.68,1.42):new CANNON.Vec3(.88,.52,1.25);
-  body.addShape(new CANNON.Box(size));body.position.set(...position);body.collisionFilterGroup=1;body.collisionFilterMask=1;body.allowSleep=false;world.addBody(body);
+  // A low, narrow collision deck leaves the open seat volume empty for the rider.
+  body.addShape(new CANNON.Box(new CANNON.Vec3(size.x,.18,size.z)),new CANNON.Vec3(0,-.2,0));body.position.set(...position);body.collisionFilterGroup=1;body.collisionFilterMask=3;body.allowSleep=false;world.addBody(body);
   const group=new THREE.Group();runGroup.add(group);vehicleParts=[];
   const width=vehicleIndex===1?1.15:vehicleIndex===2?2.18:1.82, height=vehicleIndex===2?.75:.56, length=vehicleIndex===1?2.25:2.72;
   vehicleParts.push(addBoxMesh(group,'open-stunt-chassis',[width,height*.66,length],chassisMaterial,[0,-height*.14,0]));
@@ -177,6 +179,41 @@ function createVehicle(level, vehicleIndex, position) {
   group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   return {body,group,spec,vehicleIndex,wheels};
 }
+function posePoint(name,x,y,z,poseIndex) {
+  const sign=name.endsWith('L')?-1:1;
+  if(poseIndex===1){
+    if(name.startsWith('elbow'))return [sign*.24,.91,-.04];
+    if(name.startsWith('hand'))return [sign*.12,.78,.04];
+    if(name.startsWith('knee'))return [sign*.2,.55,.15];
+    if(name.startsWith('foot'))return [sign*.18,.36,.45];
+  }
+  if(poseIndex===2){
+    if(name.startsWith('elbow'))return [sign*.72,1.23,-.3];
+    if(name.startsWith('hand'))return [sign*.98,1.35,-.18];
+    if(name.startsWith('shoulder'))return [sign*.34,1.08,-.34];
+    if(name.startsWith('knee'))return [sign*.4,.28,.28];
+    if(name.startsWith('foot'))return [sign*.6,.14,.86];
+  }
+  return [x,y,z];
+}
+function rebuildRagJoints(bodies) {
+  for(const constraint of ragConstraints)world.removeConstraint(constraint);
+  ragConstraints=[];
+  for(const [a,b] of ragJointDefs){
+    const A=bodies[a],B=bodies[b],p=new CANNON.Vec3((A.position.x+B.position.x)/2,(A.position.y+B.position.y)/2,(A.position.z+B.position.z)/2);
+    const joint=new CANNON.PointToPointConstraint(A,A.pointToLocalFrame(p),B,B.pointToLocalFrame(p),1e5);
+    world.addConstraint(joint);ragConstraints.push(joint);
+  }
+}
+function attachHarness(bodies) {
+  if(harness)for(const constraint of harness)world.removeConstraint(constraint);
+  harness=[];
+  for(const name of ['pelvis','chest']){
+    const riderBody=bodies[name],anchor=riderBody.position.clone();
+    const seatConstraint=new CANNON.PointToPointConstraint(vehicle.body,vehicle.body.pointToLocalFrame(anchor),riderBody,riderBody.pointToLocalFrame(anchor),1e5);
+    world.addConstraint(seatConstraint);harness.push(seatConstraint);
+  }
+}
 function createRagdoll(level) {
   const baseZ=vehicle.body.position.z, baseX=vehicle.body.position.x;
   const clothing=mat('#e5dfc8',.66), suit=mat(level.secondary,.56,.05), helmet=mat(level.accent,.26,.18,new THREE.Color(level.accent).multiplyScalar(.12)), shoe=mat('#20292b',.6);
@@ -186,11 +223,12 @@ function createRagdoll(level) {
     ['pelvis',0,.48,-.34,.24,'box'],['chest',0,.96,-.34,.29,'box'],['head',0,1.45,-.34,.2,'sphere'],
     ['shoulderL',-.31,1.01,-.34,.16,'sphere'],['elbowL',-.48,.78,-.03,.13,'sphere'],['handL',-.55,.56,.24,.12,'sphere'],
     ['shoulderR',.31,1.01,-.34,.16,'sphere'],['elbowR',.48,.78,-.03,.13,'sphere'],['handR',.55,.56,.24,.12,'sphere'],
-    ['hipL',-.16,.31,-.27,.17,'sphere'],['kneeL',-.21,.28,.38,.14,'sphere'],['footL',-.21,.12,1.35,.14,'sphere'],
-    ['hipR',.16,.31,-.27,.17,'sphere'],['kneeR',.21,.28,.38,.14,'sphere'],['footR',.21,.12,1.35,.14,'sphere']
+    ['hipL',-.16,.38,-.27,.17,'sphere'],['kneeL',-.21,.48,.38,.14,'sphere'],['footL',-.21,.2,1.05,.14,'sphere'],
+    ['hipR',.16,.38,-.27,.17,'sphere'],['kneeR',.21,.48,.38,.14,'sphere'],['footR',.21,.2,1.05,.14,'sphere']
   ];
   const bodies={}, meshes={};
-  for(const [name,x,y,z,r,shape] of spec){
+  for(const [name,rawX,rawY,rawZ,r,shape] of spec){
+    const [x,y,z]=posePoint(name,rawX,rawY,rawZ,selectedPose);
     const mass=name==='head'?7:name==='chest'?14:name==='pelvis'?12:4.2;
     const body=new CANNON.Body({mass,linearDamping:.08,angularDamping:.3,material:new CANNON.Material('ragdoll')});
     if(shape==='box')body.addShape(new CANNON.Box(name==='chest'?new CANNON.Vec3(.28,.28,.17):new CANNON.Vec3(.22,.16,.17)));
@@ -243,20 +281,44 @@ function startRun() {
   camera.position.set(8,5,-6);camera.lookAt(0,1.2,9);cameraTarget.set(0,1,7);
   showBanner('READY TO ROLL?');clock.getDelta();
 }
-function eject() {
+function eject(charge=pushCharge) {
   if(runState!=='playing'||freeFlight||!rag)return;
   freeFlight=true;
+  chargingPush=false;
   if(harness){for(const constraint of harness)world.removeConstraint(constraint);harness=null;}
   const forward=(keyState['ArrowUp']||keyState['w']||keyState['W']||touchState.drive)?1:0.65;
+  const power=.35+Math.min(1,charge)*.95;
   for(const [name,body] of Object.entries(rag.bodies)) {
     // Carry the ride's momentum into the flight, then add a controlled burst and tumble.
     body.collisionFilterMask=3;
     body.velocity.set(vehicle.body.velocity.x,vehicle.body.velocity.y,vehicle.body.velocity.z);
     const spread=(Math.random()-.5)*2.2;
-    body.applyImpulse(new CANNON.Vec3(spread*body.mass,body.mass*(name==='chest'?6.4:name==='head'?2.2:1.2),body.mass*(name==='chest'?5.8:3.2)*forward),body.position);
-    body.angularVelocity.set((Math.random()-.5)*5,(Math.random()-.5)*6,(Math.random()-.5)*5);
+    body.applyImpulse(new CANNON.Vec3(spread*body.mass*power,body.mass*(name==='chest'?6.4:name==='head'?2.2:1.2)*power,body.mass*(name==='chest'?5.8:3.2)*forward*power),body.position);
+    body.angularVelocity.set((Math.random()-.5)*5*power,(Math.random()-.5)*6*power,(Math.random()-.5)*5*power);
   }
-  vehicle.body.velocity.y+=1.8;showToast('EJECT! LET IT RIP');
+  vehicle.body.velocity.y+=1.8;showToast(`EJECT ${Math.round(charge*100)}% — LET IT RIP`);
+}
+function beginPush(){
+  if(runState==='playing'&&!freeFlight&&rag&&!chargingPush){chargingPush=true;pushCharge=0;}
+}
+function releasePush(){
+  if(!chargingPush)return;
+  eject(pushCharge);
+  pushCharge=0;chargingPush=false;
+}
+function setPose(index) {
+  selectedPose=(Number(index)+ragPoseNames.length)%ragPoseNames.length;
+  document.querySelectorAll('.pose-option').forEach(b=>b.classList.toggle('selected',Number(b.dataset.pose)===selectedPose));
+  $('#pose-name').textContent=ragPoseNames[selectedPose];
+  if(rag&&!freeFlight){
+    if(harness){for(const constraint of harness)world.removeConstraint(constraint);harness=null;}
+    const savedRag=rag;
+    ragLinks=[];ragVisuals=[];
+    for(const body of Object.values(savedRag.bodies))world.removeBody(body);
+    rag=createRagdoll(activeLevel);
+  }
+  if(runState==='menu')buildPreview();
+  showToast(`${ragPoseNames[selectedPose]} POSE`);
 }
 function useBoost() {
   if(runState!=='playing')return;
@@ -347,7 +409,15 @@ function updateCamera(dt) {
 function animate() {
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.035);
-  if(runState==='playing'&&world){updateVehicle(dt);world.step(1/60,dt,3);syncVehicle();syncRagdoll();updatePickups(dt);updateProgress();}
+  if(runState==='playing'&&world){
+    if(chargingPush){pushCharge=Math.min(1,pushCharge+dt*.72);}
+    updateVehicle(dt);world.step(1/60,dt,3);syncVehicle();syncRagdoll();updatePickups(dt);updateProgress();
+  }
+  const pushPercent=Math.round(pushCharge*100);
+  const pushFill=$('#push-fill'),pushValue=$('#push-value'),pushCard=$('#push-card');
+  if(pushFill)pushFill.style.width=`${pushPercent}%`;
+  if(pushValue)pushValue.textContent=`${String(pushPercent).padStart(2,'0')}%`;
+  if(pushCard)pushCard.classList.toggle('charging',chargingPush);
   if(bannerTimer>0){bannerTimer-=dt;if(bannerTimer<=0)$('#level-banner').classList.remove('show');}
   if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('#toast').classList.remove('show');}
   updateCamera(dt);renderer.render(scene,camera);
@@ -402,12 +472,15 @@ $('#boost-use').addEventListener('click',useBoost);
 $('#sound-btn').addEventListener('click',()=>{muted=!muted;$('#sound-btn').innerHTML=muted?'♫ <span>MUTED</span>':'♫ <span>SOUND</span>';});
 document.querySelectorAll('.level-option').forEach(b=>b.addEventListener('click',()=>{chooseLevel(Number(b.dataset.level));if(runState==='menu')buildPreview();}));
 document.querySelectorAll('.vehicle-option').forEach(b=>b.addEventListener('click',()=>{selectedVehicle=Number(b.dataset.vehicle);document.querySelectorAll('.vehicle-option').forEach(x=>x.classList.toggle('selected',x===b));$('#vehicle-label').textContent=vehicles[selectedVehicle].name;if(runState==='menu')buildPreview();}));
-window.addEventListener('keydown',e=>{keyState[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.repeat)return;if(e.key===' '||e.key==='Spacebar')eject();if(e.key.toLowerCase()==='f')useBoost();if(e.key.toLowerCase()==='p'||e.key==='Escape')togglePause();if(e.key.toLowerCase()==='r'&&runState==='playing')startRun();});
-window.addEventListener('keyup',e=>keyState[e.key]=false);
+document.querySelectorAll('.pose-option').forEach(b=>b.addEventListener('click',()=>setPose(Number(b.dataset.pose))));
+$('#pose-prev').addEventListener('click',()=>setPose(selectedPose-1));
+$('#pose-next').addEventListener('click',()=>setPose(selectedPose+1));
+window.addEventListener('keydown',e=>{keyState[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.repeat)return;if(e.key===' '||e.key==='Spacebar')beginPush();if(e.key.toLowerCase()==='f')useBoost();if(e.key.toLowerCase()==='p'||e.key==='Escape')togglePause();if(e.key.toLowerCase()==='r'&&runState==='playing')startRun();});
+window.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Spacebar')releasePush();keyState[e.key]=false;});
 document.querySelectorAll('[data-control]').forEach(button=>{
   const control=button.dataset.control;
-  const down=e=>{e.preventDefault();if(control==='eject'){eject();return;}if(control==='boost'){useBoost();return;}touchState[control]=true;};
-  const up=e=>{e.preventDefault();touchState[control]=false;};
+  const down=e=>{e.preventDefault();if(control==='eject'){beginPush();return;}if(control==='boost'){useBoost();return;}touchState[control]=true;};
+  const up=e=>{e.preventDefault();if(control==='eject'){releasePush();return;}touchState[control]=false;};
   button.addEventListener('pointerdown',down);button.addEventListener('pointerup',up);button.addEventListener('pointercancel',up);button.addEventListener('pointerleave',up);
 });
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);});
