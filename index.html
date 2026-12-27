@@ -11,9 +11,8 @@
 <canvas id="game"></canvas><div id="crosshair"></div><div id="info">BLOCKCRAFT</div><div id="help">WASD Move · Mouse Look · Space Jump<br>Left Mine · Right Place · 1–6 Select · Esc Release</div><div id="hotbar"></div>
 <div id="start"><div id="startbox"><h1>BLOCKCRAFT</h1><p>Explore, mine, and build.</p><button id="play">PLAY</button></div></div>
 <div id="touch"><div class="touchstick" id="stick"><div class="touchknob" id="knob"></div></div><button class="touchbtn" id="jumpBtn">JUMP</button><button class="touchbtn" id="mineBtn">MINE</button></div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false});
