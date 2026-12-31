@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#07090c" />
+    <meta name="description" content="CRASH/LAB — a real-time car crash simulator with deformable bodies, shattering glass, detachable parts and live impact telemetry." />
+    <title>CRASH/LAB — Car Crash Simulator</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0c10'/%3E%3Cpath d='M14 42 30 14h8L54 42h-9l-3-6H25l-3 6zm14-13h7l-3.5-7z' fill='%23ff5a1f'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-tO9PW0y1.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BvXHOKmg.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gl" aria-label="3D crash test arena"></canvas>
+      <div class="scene-vignette"></div>
+      <div class="scene-grain"></div>
+
+      <header class="topbar">
+        <div class="brand" aria-label="Crash Lab">
+          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M4 30 17 7h6l13 23h-7.2l-2.4-4.5H13.6L11.2 30zm11.5-10.2h9L20 11.5z" fill="currentColor" />
+            <path d="M27 30h9v3.5h-9z" fill="#ff5a1f" />
+          </svg>
+          <div class="brand-text">
+            <strong>CRASH<span>/</span>LAB</strong>
+            <small>IMPACT RESEARCH FACILITY</small>
+          </div>
+        </div>
+        <div class="top-status">
+          <span class="live-dot"></span><span>BAY 04 · SIMULATION LIVE</span>
+          <span class="sep"></span><span id="clock">00:00:00</span>
+        </div>
+        <div class="top-actions">
+          <button id="helpBtn" class="icon-btn" aria-label="How to play" title="How to play">?</button>
+          <button id="soundBtn" class="icon-btn" aria-label="Toggle sound" title="Sound (M)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zm-2.5-9v2.1a7 7 0 0 1 0 13.8V21a9 9 0 0 0 0-18z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ================= SHOWROOM ================= -->
+      <section id="showroom" class="showroom" aria-label="Test setup">
+        <div class="showroom-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-line"></span>
+            <span>CAR CRASH SIMULATOR</span>
+            <span class="chip">BUILD 04 / 2026</span>
+          </div>
+          <h1>TEST THE<br /><span>LIMITS<i>.</i></span></h1>
+          <p class="lede">Real-time deformation. Shattering glass. Raw telemetry. Pick your machine, choose your impact, and find out what happens when metal meets concrete.</p>
+
+          <div class="config">
+            <div class="config-head">
+              <span class="step">01</span><span class="config-title">SELECT MACHINE</span>
+              <div class="car-nav">
+                <button id="prevCar" class="mini-btn" aria-label="Previous car">
+                  <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+                </button>
+                <span id="carIndex" class="car-index">01 / 03</span>
+                <button id="nextCar" class="mini-btn" aria-label="Next car">
+                  <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="car-card">
+              <div class="car-title-row">
+                <div>
+                  <h2 id="carName">VANTA GT</h2>
+                  <span id="carClass">GRAND TOURER · RWD</span>
+                </div>
+                <div class="car-keyStats">
+                  <div><b id="statPower">520</b><span>HP</span></div>
+                  <div><b id="statMass">1,480</b><span>KG</span></div>
+                  <div><b id="statRigidity">58</b><span>RIGIDITY</span></div>
+                </div>
+              </div>
+              <div class="stat-bars">
+                <div class="stat"><span>POWER</span><div class="bar"><i id="barPower"></i></div></div>
+                <div class="stat"><span>ARMOUR</span><div class="bar"><i id="barArmour" class="orange"></i></div></div>
+                <div class="stat"><span>AGILITY</span><div class="bar"><i id="barAgility" class="light"></i></div></div>
+              </div>
+              <div class="swatch-row">
+                <span class="swatch-label">PAINT</span>
+                <div id="swatches" class="swatches"></div>
+                <span id="paintName" class="paint-name">Solar Flare</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="config">
+            <div class="config-head">
+              <span class="step">02</span><span class="config-title">CHOOSE IMPACT</span>
+              <span class="config-note" id="configNote">AUTO-RUN TEST</span>
+            </div>
+            <div id="scenarioGrid" class="scenario-grid"></div>
+            <p class="scenario-desc" id="scenarioDesc"></p>
+          </div>
+
+          <div class="cta-row">
+            <button id="startBtn" class="cta" aria-label="Start">
+              <span class="cta-copy"><span class="cta-main">START TEST</span><span class="cta-sub" id="ctaSub">FRONTAL BARRIER · 64 KM/H</span></span>
+              <span class="cta-arrow">
+                <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+              </span>
+            </button>
+            <div class="cta-meta">
+              <span>NO LOADING</span><span>NO MERCY</span><span>3D DEFORMATION</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="spec-plate" aria-hidden="true">
+          <div class="spec-plate-head"><span>SPECIMEN</span><span id="specCode">#V8-042</span></div>
+          <div class="spec-plate-mid"><span class="vertical">IMPACT TEST UNIT · BAY 04</span></div>
+          <div class="spec-plate-foot"><b id="specMass">1,480</b><small>KG</small></div>
+        </aside>
+
+        <div class="showroom-foot">
+          <span><i class="mouse-icon"></i> DRAG TO ROTATE</span>
+          <span class="hide-sm">REAL-TIME DEFORMATION</span>
+          <span class="hide-sm">WEBGL 2</span>
+        </div>
+      </section>
+
+      <!-- ================= HUD ================= -->
+      <section id="hud" class="hud is-hidden" aria-hidden="true">
+        <div class="hud-top">
+          <div class="hud-test">
+            <span class="hud-kicker"><i class="live-dot"></i> TEST <b id="hudNo">01</b> <em>/</em> <span id="hudState">STANDBY</span></span>
+            <h2 id="hudTitle">FRONTAL BARRIER</h2>
+            <span class="hud-sub" id="hudSub">64 KM/H · 100% OVERLAP</span>
+          </div>
+          <div class="hud-timer"><span>RUN TIME</span><b id="hudTime">00:00.00</b></div>
+          <div class="hud-buttons">
+            <button id="slowBtn" class="hud-btn is-on" title="Toggle slow motion (T)">
+              <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3.5 2M19 3v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
+              <span>SLOW-MO</span>
+            </button>
+            <button id="camBtn" class="hud-btn" title="Change camera (C)">
+              <svg viewBox="0 0 24 24"><path d="M3 7h12v10H3zm12 3 5-3v10l-5-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span id="camLabel">CHASE</span>
+            </button>
+            <button id="endBtn" class="hud-btn accent" title="Finish the run (E)">END TEST</button>
+            <button id="pauseBtn" class="hud-btn square" title="Pause (Esc)" aria-label="Pause">
+              <svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-hint" id="hudHint"><span>AUTO THROTTLE</span> · A / D STEER · C CAMERA · T SLOW-MO · ESC PAUSE</div>
+
+        <div class="impact-banner" id="impactBanner">
+          <div class="impact-banner-mark"><svg viewBox="0 0 24 24"><path d="M12 2 2 21h20zm-1 7h2v6h-2zm0 8h2v2h-2z" fill="currentColor"/></svg></div>
+          <div class="impact-banner-copy">
+            <span>IMPACT DETECTED</span>
+            <b id="impactBannerTitle">FRONTAL IMPACT · 64 KM/H</b>
+          </div>
+          <div class="impact-banner-force"><b id="impactBannerForce">0</b><span>kN PEAK</span></div>
+        </div>
+
+        <div class="damage-panel glass-panel">
+          <div class="panel-head"><span>STRUCTURAL DAMAGE</span><span id="damageStatus" class="status-ok">INTACT</span></div>
+          <div class="damage-body">
+            <div class="car-diagram">
+              <svg viewBox="0 0 120 210" aria-hidden="true">
+                <defs>
+                  <linearGradient id="carBodyGrad" x1="0" x2="1"><stop offset="0" stop-color="#2a2f39"/><stop offset=".5" stop-color="#3a414d"/><stop offset="1" stop-color="#222630"/></linearGradient>
+                </defs>
+                <!-- outline + details -->
+                <path class="car-shell" d="M20 55 Q20 28 35 18 Q46 7 60 7 Q74 7 85 18 Q100 28 100 55 L103 90 L103 130 L100 160 Q100 185 84 196 Q72 205 60 205 Q48 205 36 196 Q20 185 20 160 L17 130 L17 90 Z" />
+                <path class="car-glass" d="M36 62 L43 42 Q51 36 60 36 Q69 36 77 42 L84 62 L84 82 L36 82 Z" />
+                <path class="car-glass" d="M38 142 L82 142 L78 160 Q68 167 60 167 Q52 167 42 160 Z" />
+                <path class="car-line" d="M36 112 H84 M35 63 V142 M85 63 V142 M20 108 L12 100 M100 108 L108 100 M20 122 L12 130 M100 122 L108 130" />
+                <circle class="car-hub" cx="18" cy="64" r="4" /><circle class="car-hub" cx="102" cy="64" r="4" />
+                <circle class="car-hub" cx="18" cy="144" r="4" /><circle class="car-hub" cx="102" cy="144" r="4" />
+                <text x="60" y="30" class="car-arrow">▲</text>
+                <!-- damage zone overlays (drawn above the shell) -->
+                <path id="zoneRear" class="zone" d="M22 52 Q20 38 28 24 Q40 9 60 6 Q80 9 92 24 Q100 38 98 52 L86 56 L86 35 Q80 24 60 22 Q40 24 34 35 L34 56 Z" />
+                <path id="zoneLeft" class="zone" d="M22 52 Q14 70 14 105 Q14 140 22 158 L34 154 L34 56 Z" />
+                <path id="zoneRight" class="zone" d="M98 52 Q106 70 106 105 Q106 140 98 158 L86 154 L86 56 Z" />
+                <path id="zoneRoof" class="zone" d="M35 63 L42 45 L60 40 L78 45 L85 63 L85 147 L78 165 L60 170 L42 165 L35 147 Z" />
+                <path id="zoneFront" class="zone" d="M22 158 Q20 172 28 186 Q40 201 60 204 Q80 201 92 186 Q100 172 98 158 L86 154 L86 175 Q80 186 60 188 Q40 186 34 175 L34 154 Z" />
+              </svg>
+            </div>
+            <div class="damage-readout">
+              <div class="damage-big"><span id="damageValue">0</span><small>%</small></div>
+              <span class="readout-label">DEFORMATION</span>
+              <div class="integrity-row"><span>INTEGRITY</span><b id="integrityValue">100%</b></div>
+              <div class="zone-bars">
+                <div><span>FRONT</span><i><b id="zoneBarFront"></b></i></div>
+                <div><span>REAR</span><i><b id="zoneBarRear"></b></i></div>
+                <div><span>LEFT</span><i><b id="zoneBarLeft"></b></i></div>
+                <div><span>RIGHT</span><i><b id="zoneBarRight"></b></i></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="speedo" id="speedo">
+          <svg viewBox="0 0 300 200" aria-hidden="true">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb400"/><stop offset=".55" stop-color="#ff7a1f"/><stop offset="1" stop-color="#ff3b1f"/></linearGradient>
+            </defs>
+            <g id="gaugeTicks"></g>
+            <path class="gauge-track" d="M 41.8 178.5 A 112 112 0 1 1 258.2 178.5" />
+            <path id="gaugeArc" class="gauge-arc" d="M 41.8 178.5 A 112 112 0 1 1 258.2 178.5" />
+            <path id="gaugeRed" class="gauge-red" d="M 211.6 49.1 A 112 112 0 0 1 258.2 178.5" />
+          </svg>
+          <div class="speedo-center">
+            <span class="gear" id="gearLabel">D</span>
+            <div class="speed-value"><b id="speedValue">0</b><span>KM/H</span></div>
+            <span class="nitro-tag" id="nitroTag">NITRO READY</span>
+          </div>
+          <div class="speedo-foot">
+            <span id="driveMode">AUTO RUN</span>
+            <span id="powerReadout">PWR 0%</span>
+          </div>
+        </div>
+
+        <div class="telemetry-panel glass-panel">
+          <div class="panel-head"><span>IMPACT TELEMETRY</span><span id="telemetryState">STANDBY</span></div>
+          <div class="tele-grid">
+            <div><span>PEAK FORCE</span><b><span id="peakForce">0</span><small> kN</small></b></div>
+            <div><span>PEAK DECEL</span><b><span id="peakG">0.0</span><small> G</small></b></div>
+            <div><span>PEAK DELTA-V</span><b><span id="peakDelta">0</span><small> km/h</small></b></div>
+            <div><span>CRUSH DEPTH</span><b><span id="crushDepth">0</span><small> cm</small></b></div>
+          </div>
+          <div class="event-log" id="eventLog">
+            <div class="event-empty">AWAITING IMPACT EVENT…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= TOUCH CONTROLS ================= -->
+      <div id="touch" class="touch is-hidden" aria-hidden="true">
+        <div class="touch-steer">
+          <button class="touch-btn steer" data-action="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+          <button class="touch-btn steer" data-action="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+        </div>
+        <div class="touch-pedals">
+          <div class="touch-aux">
+            <button class="touch-btn small" data-action="handbrake">HAND<br />BRAKE</button>
+            <button class="touch-btn small nitro" data-action="nitro">NITRO</button>
+          </div>
+          <div class="touch-main">
+            <button class="touch-btn pedal brake" data-action="brake"><span>BRAKE</span></button>
+            <button class="touch-btn pedal gas" data-action="gas"><span>GAS</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= COUNTDOWN / FLASH ================= -->
+      <div id="countdown" class="countdown is-hidden" aria-hidden="true">
+        <span class="countdown-kicker" id="countdownKicker">TEST 01 · STANDBY</span>
+        <b id="countdownNum">3</b>
+        <span class="countdown-text" id="countdownText">HOLD ON</span>
+      </div>
+      <div id="impactFlash" class="impact-flash"></div>
+
+      <!-- ================= RESULT ================= -->
+      <section id="result" class="overlay is-hidden" aria-hidden="true">
+        <div class="result-card">
+          <div class="result-top">
+            <span class="eyebrow"><span class="eyebrow-line"></span> TEST COMPLETE <span id="resultCode">// 01</span></span>
+            <span class="result-car" id="resultCar">VANTA GT · SOLAR FLARE</span>
+          </div>
+          <div class="result-grid">
+            <div class="grade-col">
+              <span class="result-label">SEVERITY RATING</span>
+              <div id="gradeLetter" class="grade">A</div>
+              <div id="gradeLabel" class="grade-label">SEVERE DEFORMATION</div>
+              <p id="gradeSub" class="grade-sub">The structure did its job. Mostly.</p>
+            </div>
+            <div class="stats-col">
+              <div class="result-headline">
+                <span>STRUCTURAL DAMAGE</span>
+                <b><span id="resDamage">0</span><small>%</small></b>
+              </div>
+              <div class="result-stats">
+                <div><span>PEAK FORCE</span><b><span id="resForce">0</span><small> kN</small></b></div>
+                <div><span>PEAK DECEL</span><b><span id="resG">0.0</span><small> G</small></b></div>
+                <div><span>PEAK DELTA-V</span><b><span id="resDelta">0</span><small> km/h</small></b></div>
+                <div><span>CRUSH DEPTH</span><b><span id="resCrush">0</span><small> cm</small></b></div>
+                <div><span>AIRBAGS</span><b id="resAirbags" class="text-val">STOWED</b></div>
+                <div><span>PARTS LOST</span><b><span id="resParts">0</span><small> pcs</small></b></div>
+                <div><span>GLAZING</span><b id="resGlass" class="text-val">INTACT</b></div>
+                <div><span>OCCUPANT LOAD</span><b id="resOccupant" class="text-val">LOW</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="result-note" id="resultNote"></div>
+          <div class="result-actions">
+            <button id="againBtn" class="cta compact"><span class="cta-copy"><span class="cta-main">RUN IT BACK</span><span class="cta-sub">SAME CAR · SAME TEST</span></span><span class="cta-arrow"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span></button>
+            <button id="labBtn" class="ghost-btn">BACK TO LAB</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PAUSE ================= -->
+      <section id="pause" class="overlay is-hidden" aria-hidden="true">
+        <div class="modal-card">
+          <span class="eyebrow"><span class="eyebrow-line"></span> SIMULATION HELD</span>
+          <h2>PAUSED<span>.</span></h2>
+          <div class="control-list">
+            <div><kbd>W</kbd><kbd>↑</kbd><span>Throttle</span></div>
+            <div><kbd>S</kbd><kbd>↓</kbd><span>Brake / reverse</span></div>
+            <div><kbd>A</kbd><kbd>D</kbd><span>Steer</span></div>
+            <div><kbd>Space</kbd><span>Handbrake (Free Roam)</span></div>
+            <div><kbd>Shift</kbd><span>Nitro (Free Roam)</span></div>
+            <div><kbd>C</kbd><span>Cycle camera</span></div>
+            <div><kbd>T</kbd><span>Slow motion</span></div>
+            <div><kbd>E</kbd><span>End test (Free Roam)</span></div>
+          </div>
+          <div class="modal-actions">
+            <button id="resumeBtn" class="cta compact"><span class="cta-copy"><span class="cta-main">RESUME TEST</span></span><span class="cta-arrow"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg></span></button>
+            <button id="restartBtn" class="ghost-btn">RESTART</button>
+            <button id="quitBtn" class="ghost-btn">QUIT TO LAB</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= HELP ================= -->
+      <section id="help" class="overlay is-hidden" aria-hidden="true">
+        <div class="modal-card help-card">
+          <span class="eyebrow"><span class="eyebrow-line"></span> OPERATOR BRIEFING</span>
+          <h2>HOW IT <span>WORKS</span></h2>
+          <div class="help-grid">
+            <div>
+              <h3>THE CONTROLS</h3>
+              <div class="control-list tight">
+                <div><kbd>W</kbd><kbd>S</kbd><span>Throttle / brake in Free Roam</span></div>
+                <div><kbd>A</kbd><kbd>D</kbd><span>Steer — also works in auto-run tests</span></div>
+                <div><kbd>Space</kbd><span>Handbrake</span></div>
+                <div><kbd>Shift</kbd><span>Nitro</span></div>
+                <div><kbd>C</kbd><kbd>T</kbd><span>Camera / slow motion</span></div>
+                <div><kbd>R</kbd><kbd>Esc</kbd><span>Restart / pause</span></div>
+              </div>
+            </div>
+            <div>
+              <h3>THE PHYSICS</h3>
+              <ul class="help-list">
+                <li><b>Real deformation.</b> Body panels, hood and bumpers crumple at the impact point. Steel creases, paint chips to bare metal.</li>
+                <li><b>Breakaway parts.</b> Bumpers, mirrors, spoilers and wheels detach with their own momentum.</li>
+                <li><b>Glazing & airbags.</b> Glass cracks, then shatters. Airbags fire when the deceleration crosses the threshold.</li>
+                <li><b>Hard numbers.</b> Serious hits shed fuel or coolant, then catch fire. Flammable barrels go up.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="modal-actions"><button id="helpCloseBtn" class="cta compact"><span class="cta-copy"><span class="cta-main">GOT IT</span></span></button></div>
+        </div>
+      </section>
+
+      <div id="toast" class="toast"></div>
+    </div>
+  </body>
+</html>
