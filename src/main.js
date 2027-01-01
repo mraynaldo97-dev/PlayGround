@@ -314,7 +314,16 @@ function setupScenario() {
       car, def: tDef, x: t.x, z: t.z, yaw: t.yaw, mode: t.mode === 'parked' ? 'parked' : 'target',
       targetSpeed: t.speed || 0, accelMul: t.accelMul || 1, code: t.code || '',
     })
-    if (t.delay) { v._delay = t.delay; v._targetSpeed = t.speed || 0; v.autoCut = true; v.targetSpeed = 0 }
+    let launchDelay = t.delay
+    if (t.timing) {
+      // Time the crossing car to the hero's arrival at the impact zone, compensating
+      // for each car's acceleration so the hit lands on the doors, not the bumper.
+      const aHero = Math.max(3, def.accel * data.accelMul * .84)
+      const vH = Math.max(4, data.targetSpeed)
+      const heroETA = vH / aHero + Math.max(0, data.distance - vH * vH / (2 * aHero)) / vH
+      launchDelay = clamp(heroETA - 2.33, 0, .9)
+    }
+    if (launchDelay) { v._delay = launchDelay; v._targetSpeed = t.speed || 0; v.autoCut = true; v.targetSpeed = 0 }
     state.vehicles.push(v)
   }
 
@@ -1070,7 +1079,8 @@ function applyInputs(hero) {
   const brake = K.has('KeyS') || K.has('ArrowDown') || T.brake
   const hb = K.has('Space') || T.handbrake
   const nitro = K.has('ShiftLeft') || K.has('ShiftRight') || T.nitro
-  hero.input.steer = (right ? 1 : 0) - (left ? 1 : 0)
+  // Positive steer angle turns left (matches wheel rotation.y and positive yaw omega).
+  hero.input.steer = (left ? 1 : 0) - (right ? 1 : 0)
   if (hero.mode === 'hero-free') {
     hero.input.throttle = gas ? 1 : 0
     hero.input.brake = brake ? 1 : 0

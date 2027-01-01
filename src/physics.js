@@ -111,9 +111,13 @@ export class Vehicle {
       }
     }
     if (brake > 0) {
-      if (vf > .7) accel -= this.brakePower * brake
+      if (mode === 'hero-auto' || mode === 'target' || mode === 'parked') {
+        // Auto-run braking must oppose motion in both directions. Otherwise a car
+        // rebounding off a wall would select reverse and accelerate away backwards.
+        accel -= clamp(vf / dt, -this.brakePower * brake, this.brakePower * brake)
+      } else if (vf > .7) accel -= this.brakePower * brake
       else {
-        // reverse gear
+        // reverse gear (manual control)
         const revRatio = clamp(-vf / 13, 0, 1)
         accel -= def.accel * .55 * brake * Math.pow(1 - revRatio, .7)
       }

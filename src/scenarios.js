@@ -167,7 +167,9 @@ export function buildScenario(root, id) {
     data.cineCam.set(8.9, 3.2, 9.8); data.cineLook.set(-.2, .85, 1.7)
     data.hint = 'AUTO THROTTLE · A / D STEER · WATCH THE CROSSING CAR'
     data.impactSign = 'T-BONE COLLISION'
-    data.targets.push({ defId: 'kestrel', color: '#dde4e8', x: -27.2, z: 0, yaw: Math.PI / 2, mode: 'target', speed: 9.7, code: 'CROSS-19' })
+    // Starts inside the arena wall; setupScenario delays the launch so it meets the
+    // hero at the door regardless of how quickly the chosen car accelerates.
+    data.targets.push({ defId: 'kestrel', color: '#dde4e8', x: -19.5, z: 0, yaw: Math.PI / 2, mode: 'target', speed: 9.7, code: 'CROSS-19', timing: true })
   } else if (id === 'pole') {
     const px = .62
     const poleG = new THREE.Group(); poleG.position.set(px, 0, 0)
