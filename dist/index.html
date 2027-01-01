@@ -7,8 +7,8 @@
     <meta name="description" content="CRASH/LAB — a real-time car crash simulator with deformable bodies, shattering glass, detachable parts and live impact telemetry." />
     <title>CRASH/LAB — Car Crash Simulator</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0c10'/%3E%3Cpath d='M14 42 30 14h8L54 42h-9l-3-6H25l-3 6zm14-13h7l-3.5-7z' fill='%23ff5a1f'/%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./assets/index-enqZPy2n.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DH9PZRzs.css">
+    <script type="module" crossorigin src="./assets/index-DfaHQGa5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dv4W0y9l.css">
   </head>
   <body>
     <div id="app">
@@ -39,73 +39,147 @@
         </div>
       </header>
 
-      <!-- ================= SHOWROOM ================= -->
-      <section id="showroom" class="showroom" aria-label="Test setup">
+      <!-- ================= SHOWROOM (3-STEP MENU) ================= -->
+      <section id="showroom" class="showroom" data-step="0" aria-label="Test setup">
         <div class="showroom-copy">
-          <div class="eyebrow">
-            <span class="eyebrow-line"></span>
-            <span>CAR CRASH SIMULATOR</span>
-            <span class="chip">BUILD 04 / 2026</span>
-          </div>
-          <h1>TEST THE<br /><span>LIMITS<i>.</i></span></h1>
-          <p class="lede">Real-time deformation. Shattering glass. Raw telemetry. Pick your machine, choose your impact, and find out what happens when metal meets concrete.</p>
+          <nav class="menu-rail" aria-label="Setup progress">
+            <button class="rail-step is-active" data-goto="0" type="button" aria-current="step"><i>01</i><span>TITLE</span></button>
+            <span class="rail-line"></span>
+            <button class="rail-step" data-goto="1" type="button"><i>02</i><span>VEHICLE</span></button>
+            <span class="rail-line"></span>
+            <button class="rail-step" data-goto="2" type="button"><i>03</i><span>IMPACT</span></button>
+          </nav>
 
-          <div class="config">
-            <div class="config-head">
-              <span class="step">01</span><span class="config-title">SELECT MACHINE</span>
-              <div class="car-nav">
-                <button id="prevCar" class="mini-btn" aria-label="Previous car">
-                  <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+          <div class="menu-steps">
+            <!-- STEP 01 · TITLE -->
+            <div class="menu-step title-step is-active" data-step="0">
+              <div class="eyebrow">
+                <span class="eyebrow-line"></span>
+                <span>CAR CRASH SIMULATOR</span>
+                <span class="chip">BUILD 04 / 2026</span>
+              </div>
+              <h1 class="title-hero">TEST THE<br /><span>LIMITS<i>.</i></span></h1>
+              <p class="lede">Real-time deformation. Shattering glass. Raw telemetry. Pick your machine, choose your impact, and find out what happens when metal meets concrete.</p>
+              <ul class="title-features">
+                <li><b>03</b><span>VEHICLES</span></li>
+                <li><b>04</b><span>TEST MODES</span></li>
+                <li><b>LIVE</b><span>TELEMETRY</span></li>
+              </ul>
+              <div class="cta-row title-cta-row">
+                <button id="titleStartBtn" class="cta" type="button" aria-label="Enter the lab">
+                  <span class="cta-copy"><span class="cta-main">ENTER THE LAB</span><span class="cta-sub">3 STEPS · PICK A CAR · PICK A CRASH</span></span>
+                  <span class="cta-arrow">
+                    <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+                  </span>
                 </button>
-                <span id="carIndex" class="car-index">01 / 03</span>
-                <button id="nextCar" class="mini-btn" aria-label="Next car">
-                  <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+                <div class="cta-meta">
+                  <span>NO LOADING</span><span>NO MERCY</span><span>3D DEFORMATION</span>
+                </div>
+              </div>
+              <div class="title-foot">
+                <span><kbd>ENTER</kbd> BEGIN</span><span><kbd>?</kbd> HOW TO PLAY</span><span><kbd>M</kbd> SOUND</span>
+              </div>
+            </div>
+
+            <!-- STEP 02 · CHOOSE VEHICLE -->
+            <div class="menu-step vehicle-step" data-step="1" aria-hidden="true">
+              <div class="step-head">
+                <div class="step-head-top">
+                  <div class="eyebrow"><span class="eyebrow-line"></span><span>STEP 02 / SELECT VEHICLE</span></div>
+                  <button id="vehicleBackBtn" class="step-back" type="button">← TITLE</button>
+                </div>
+                <h2 class="step-title">CHOOSE YOUR <span>MACHINE</span></h2>
+                <div class="step-meta"><span>LIVE 3D PREVIEW</span><span class="dot-sep">·</span><span>DRAG THE CAR TO ROTATE</span></div>
+              </div>
+              <div class="config">
+                <div class="config-head">
+                  <span class="step">02</span><span class="config-title">SELECT MACHINE</span>
+                  <div class="car-nav">
+                    <button id="prevCar" class="mini-btn" type="button" aria-label="Previous car">
+                      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+                    </button>
+                    <span id="carIndex" class="car-index">01 / 03</span>
+                    <button id="nextCar" class="mini-btn" type="button" aria-label="Next car">
+                      <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="car-card">
+                  <div class="car-title-row">
+                    <div>
+                      <h2 id="carName">VANTA GT</h2>
+                      <span id="carClass">GRAND TOURER · RWD</span>
+                    </div>
+                    <div class="car-keyStats">
+                      <div><b id="statPower">520</b><span>HP</span></div>
+                      <div><b id="statMass">1,480</b><span>KG</span></div>
+                      <div><b id="statRigidity">58</b><span>RIGIDITY</span></div>
+                    </div>
+                  </div>
+                  <div class="stat-bars">
+                    <div class="stat"><span>POWER</span><div class="bar"><i id="barPower"></i></div></div>
+                    <div class="stat"><span>ARMOUR</span><div class="bar"><i id="barArmour" class="orange"></i></div></div>
+                    <div class="stat"><span>AGILITY</span><div class="bar"><i id="barAgility" class="light"></i></div></div>
+                  </div>
+                  <div class="swatch-row">
+                    <span class="swatch-label">PAINT</span>
+                    <div id="swatches" class="swatches"></div>
+                    <span id="paintName" class="paint-name">Solar Flare</span>
+                  </div>
+                  <p class="car-blurb" id="carBlurb">Front-mid V8. Rear drive. Beautiful until it meets concrete.</p>
+                </div>
+                <div id="carTabs" class="car-tabs" role="tablist" aria-label="Choose vehicle"></div>
+              </div>
+              <div class="cta-row">
+                <button id="vehicleNextBtn" class="cta" type="button" aria-label="Choose impact">
+                  <span class="cta-copy"><span class="cta-main">CHOOSE IMPACT</span><span class="cta-sub" id="vehicleCtaSub">VANTA GT · SOLAR FLARE</span></span>
+                  <span class="cta-arrow">
+                    <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+                  </span>
                 </button>
-              </div>
-            </div>
-            <div class="car-card">
-              <div class="car-title-row">
-                <div>
-                  <h2 id="carName">VANTA GT</h2>
-                  <span id="carClass">GRAND TOURER · RWD</span>
-                </div>
-                <div class="car-keyStats">
-                  <div><b id="statPower">520</b><span>HP</span></div>
-                  <div><b id="statMass">1,480</b><span>KG</span></div>
-                  <div><b id="statRigidity">58</b><span>RIGIDITY</span></div>
+                <div class="cta-meta">
+                  <span>3 VEHICLES</span><span>LIVE STATS</span><span>PAINT LOCKED IN</span>
                 </div>
               </div>
-              <div class="stat-bars">
-                <div class="stat"><span>POWER</span><div class="bar"><i id="barPower"></i></div></div>
-                <div class="stat"><span>ARMOUR</span><div class="bar"><i id="barArmour" class="orange"></i></div></div>
-                <div class="stat"><span>AGILITY</span><div class="bar"><i id="barAgility" class="light"></i></div></div>
-              </div>
-              <div class="swatch-row">
-                <span class="swatch-label">PAINT</span>
-                <div id="swatches" class="swatches"></div>
-                <span id="paintName" class="paint-name">Solar Flare</span>
-              </div>
             </div>
-          </div>
 
-          <div class="config">
-            <div class="config-head">
-              <span class="step">02</span><span class="config-title">CHOOSE IMPACT</span>
-              <span class="config-note" id="configNote">AUTO-RUN TEST</span>
-            </div>
-            <div id="scenarioGrid" class="scenario-grid"></div>
-            <p class="scenario-desc" id="scenarioDesc"></p>
-          </div>
-
-          <div class="cta-row">
-            <button id="startBtn" class="cta" aria-label="Start">
-              <span class="cta-copy"><span class="cta-main">START TEST</span><span class="cta-sub" id="ctaSub">FRONTAL BARRIER · 64 KM/H</span></span>
-              <span class="cta-arrow">
-                <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
-              </span>
-            </button>
-            <div class="cta-meta">
-              <span>NO LOADING</span><span>NO MERCY</span><span>3D DEFORMATION</span>
+            <!-- STEP 03 · CHOOSE CRASH -->
+            <div class="menu-step crash-step" data-step="2" aria-hidden="true">
+              <div class="step-head">
+                <div class="step-head-top">
+                  <div class="eyebrow"><span class="eyebrow-line"></span><span>STEP 03 / CHOOSE IMPACT</span></div>
+                  <button id="crashBackBtn" class="step-back" type="button">← VEHICLE</button>
+                </div>
+                <h2 class="step-title">PICK YOUR <span>CRASH</span></h2>
+              </div>
+              <div class="crash-summary">
+                <span class="summary-swatch" id="crashCarSwatch"></span>
+                <div class="summary-copy">
+                  <small>SPECIMEN</small>
+                  <b id="crashCarName">VANTA GT</b>
+                  <span id="crashCarPaint">SOLAR FLARE</span>
+                </div>
+                <button id="crashCarChange" class="mini-link" type="button">CHANGE VEHICLE</button>
+              </div>
+              <div class="config">
+                <div class="config-head">
+                  <span class="step">03</span><span class="config-title">CHOOSE IMPACT</span>
+                  <span class="config-note" id="configNote">AUTO-RUN TEST</span>
+                </div>
+                <div id="scenarioGrid" class="scenario-grid"></div>
+                <p class="scenario-desc" id="scenarioDesc"></p>
+              </div>
+              <div class="cta-row">
+                <button id="startBtn" class="cta" type="button" aria-label="Start">
+                  <span class="cta-copy"><span class="cta-main">START TEST</span><span class="cta-sub" id="ctaSub">FRONTAL BARRIER · 64 KM/H</span></span>
+                  <span class="cta-arrow">
+                    <svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+                  </span>
+                </button>
+                <div class="cta-meta">
+                  <span id="crashCtaCar">VANTA GT</span><span id="crashCtaPaint">SOLAR FLARE</span><span>NO MERCY</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -114,6 +188,13 @@
           <div class="spec-plate-head"><span>SPECIMEN</span><span id="specCode">#V8-042</span></div>
           <div class="spec-plate-mid"><span class="vertical">IMPACT TEST UNIT · BAY 04</span></div>
           <div class="spec-plate-foot"><b id="specMass">1,480</b><small>KG</small></div>
+        </aside>
+
+        <aside class="preview-badge" aria-hidden="true">
+          <span class="preview-kicker"><i class="live-dot"></i> LIVE 3D PREVIEW</span>
+          <b id="previewCarName">VANTA GT</b>
+          <span id="previewCarClass">GRAND TOURER · RWD</span>
+          <small>DRAG TO ROTATE</small>
         </aside>
 
         <div class="showroom-foot">

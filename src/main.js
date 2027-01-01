@@ -70,6 +70,12 @@ const el = {
   statRigidity: $('statRigidity'), barPower: $('barPower'), barArmour: $('barArmour'), barAgility: $('barAgility'),
   swatches: $('swatches'), paintName: $('paintName'), configNote: $('configNote'), scenarioGrid: $('scenarioGrid'),
   scenarioDesc: $('scenarioDesc'), startBtn: $('startBtn'), ctaSub: $('ctaSub'), specCode: $('specCode'), specMass: $('specMass'),
+  titleStartBtn: $('titleStartBtn'), vehicleBackBtn: $('vehicleBackBtn'), vehicleNextBtn: $('vehicleNextBtn'),
+  crashBackBtn: $('crashBackBtn'), crashCarChange: $('crashCarChange'), carTabs: $('carTabs'), carBlurb: $('carBlurb'),
+  vehicleCtaSub: $('vehicleCtaSub'), previewCarName: $('previewCarName'), previewCarClass: $('previewCarClass'),
+  crashCarSwatch: $('crashCarSwatch'), crashCarName: $('crashCarName'), crashCarPaint: $('crashCarPaint'),
+  crashCtaCar: $('crashCtaCar'), crashCtaPaint: $('crashCtaPaint'),
+  menuSteps: [...document.querySelectorAll('.menu-step')], railSteps: [...document.querySelectorAll('.rail-step')],
   hud: $('hud'), hudNo: $('hudNo'), hudState: $('hudState'), hudTitle: $('hudTitle'), hudSub: $('hudSub'),
   hudTime: $('hudTime'), hudHint: $('hudHint'), slowBtn: $('slowBtn'), camBtn: $('camBtn'), camLabel: $('camLabel'),
   endBtn: $('endBtn'), pauseBtn: $('pauseBtn'), impactBanner: $('impactBanner'), impactBannerTitle: $('impactBannerTitle'),
@@ -98,6 +104,7 @@ const isTouchDevice = matchMedia('(pointer: coarse)').matches || (navigator.maxT
 
 const state = {
   screen: 'showroom',            // showroom | countdown | running | paused | result
+  menuStep: 0,                   // showroom steps: 0 title, 1 vehicle, 2 impact
   carIdx: 0, paintIdx: 0, scenarioIdx: 0,
   scenario: null, scenDef: null, vehicles: [], hero: null,
   runTime: 0, simTime: 0, countdownT: 0, countdownStep: -1, goT: -1,
@@ -199,11 +206,40 @@ function renderSwatches() {
   el.paintName.textContent = def.colors[state.paintIdx].name
 }
 
+function renderCarTabs() {
+  if (!el.carTabs) return
+  el.carTabs.innerHTML = ''
+  CAR_DEFS.forEach((def, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'car-tab' + (i === state.carIdx ? ' active' : '')
+    b.setAttribute('role', 'tab')
+    b.setAttribute('aria-selected', i === state.carIdx ? 'true' : 'false')
+    b.innerHTML = `<span class="tab-no">${pad2(i + 1)}</span><span class="tab-name">${def.name}</span><span class="tab-tag">${def.klass.toUpperCase()}</span>`
+    b.addEventListener('click', () => selectCarByIndex(i))
+    el.carTabs.appendChild(b)
+  })
+}
+
+function updateCrashSummary() {
+  const def = CAR_DEFS[state.carIdx]
+  const paint = def.colors[state.paintIdx] || def.colors[0]
+  if (el.crashCarSwatch) el.crashCarSwatch.style.background = paint.hex
+  if (el.crashCarName) el.crashCarName.textContent = def.name
+  if (el.crashCarPaint) el.crashCarPaint.textContent = paint.name.toUpperCase()
+  if (el.crashCtaCar) el.crashCtaCar.textContent = def.name
+  if (el.crashCtaPaint) el.crashCtaPaint.textContent = paint.name.toUpperCase()
+  if (el.vehicleCtaSub) el.vehicleCtaSub.textContent = `${def.name} · ${paint.name.toUpperCase()}`
+  if (el.previewCarName) el.previewCarName.textContent = def.name
+  if (el.previewCarClass) el.previewCarClass.textContent = def.klass.toUpperCase()
+}
+
 function updateCarInfo() {
   const def = CAR_DEFS[state.carIdx]
   el.carIndex.textContent = `${pad2(state.carIdx + 1)} / ${pad2(CAR_DEFS.length)}`
   el.carName.textContent = def.name
   el.carClass.textContent = def.klass.toUpperCase()
+  if (el.carBlurb) el.carBlurb.textContent = def.blurb || ''
   el.statPower.textContent = def.power
   el.statMass.textContent = def.mass.toLocaleString('en-US')
   el.statRigidity.textContent = def.rigidity
@@ -213,14 +249,22 @@ function updateCarInfo() {
   el.specCode.textContent = '#' + def.code
   el.specMass.textContent = def.mass.toLocaleString('en-US')
   renderSwatches()
+  renderCarTabs()
+  updateCrashSummary()
 }
 
-function selectCar(dir) {
-  state.carIdx = (state.carIdx + dir + CAR_DEFS.length) % CAR_DEFS.length
+function selectCarByIndex(i) {
+  const next = ((i % CAR_DEFS.length) + CAR_DEFS.length) % CAR_DEFS.length
+  if (next === state.carIdx) return
+  state.carIdx = next
   state.paintIdx = 0
   updateCarInfo()
   createShowCar(true)
   animateCard()
+}
+
+function selectCar(dir) {
+  selectCarByIndex(state.carIdx + dir)
 }
 
 function selectPaint(i) {
@@ -228,8 +272,36 @@ function selectPaint(i) {
   if (i === state.paintIdx || !def.colors[i]) return
   state.paintIdx = i
   renderSwatches()
+  updateCrashSummary()
   if (showCar) showCar.setPaint(def.colors[i].hex)
   sound.click()
+}
+
+// ---- Three-step showroom flow (title -> vehicle -> impact) ----
+function setMenuStep(step, opts = {}) {
+  const next = clamp(Math.round(step), 0, 2)
+  const changed = next !== state.menuStep
+  state.menuStep = next
+  if (el.showroom) el.showroom.dataset.step = String(next)
+  for (const node of el.menuSteps) {
+    const on = Number(node.dataset.step) === next
+    node.classList.toggle('is-active', on)
+    node.setAttribute('aria-hidden', on ? 'false' : 'true')
+  }
+  for (const b of el.railSteps) {
+    const n = Number(b.dataset.goto)
+    b.classList.toggle('is-active', n === next)
+    b.classList.toggle('is-done', n < next)
+    if (n === next) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current')
+  }
+  if (changed && next === 1) show.idle = 0
+  if (changed && !opts.silent) sound.init()
+}
+
+function advanceMenu() {
+  if (state.screen !== 'showroom') return
+  if (state.menuStep < 2) setMenuStep(state.menuStep + 1)
+  else startTest()
 }
 
 function animateCard() {
@@ -1011,6 +1083,7 @@ function backToLab() {
   show.idle = 0
   updateCarInfo()
   updateScenarioInfo()
+  setMenuStep(2, { silent: true })
 }
 
 function toggleSlow() {
@@ -1110,6 +1183,7 @@ window.addEventListener('keydown', (e) => {
     else if (state.screen === 'paused') resumeTest()
     else if (state.screen === 'running' || state.screen === 'countdown') pauseTest()
     else if (state.screen === 'result') backToLab()
+    else if (state.screen === 'showroom' && state.menuStep > 0) setMenuStep(state.menuStep - 1)
     return
   }
   if (k === 'p' || k === 'P') {
@@ -1126,9 +1200,13 @@ window.addEventListener('keydown', (e) => {
     if (state.screen === 'running' || state.screen === 'paused' || state.screen === 'result' || state.screen === 'countdown') { if (ui.helpOpen) closeHelp(); startTest() }
     return
   }
+  if (state.screen === 'showroom' && state.menuStep === 1 && (code === 'ArrowLeft' || code === 'ArrowRight')) {
+    selectCar(code === 'ArrowLeft' ? -1 : 1)
+    return
+  }
   if (code === 'KeyE' || code === 'Enter') {
     if (ui.helpOpen) { closeHelp(); return }
-    if (state.screen === 'showroom' && code === 'Enter') { startTest(); return }
+    if (state.screen === 'showroom' && code === 'Enter') { advanceMenu(); return }
     if (state.screen === 'paused' && code === 'Enter') { resumeTest(); return }
     if (state.screen === 'result' && code === 'Enter') { startTest(); return }
     if (state.screen === 'running' && code === 'KeyE') { finishTest(); return }
@@ -1194,6 +1272,12 @@ window.addEventListener('pointerdown', (e) => {
 }, true)
 
 // UI buttons
+el.titleStartBtn.addEventListener('click', () => setMenuStep(1))
+el.vehicleBackBtn.addEventListener('click', () => setMenuStep(0))
+el.vehicleNextBtn.addEventListener('click', () => setMenuStep(2))
+el.crashBackBtn.addEventListener('click', () => setMenuStep(1))
+el.crashCarChange.addEventListener('click', () => setMenuStep(1))
+for (const b of el.railSteps) b.addEventListener('click', () => setMenuStep(Number(b.dataset.goto)))
 el.prevCar.addEventListener('click', () => selectCar(-1))
 el.nextCar.addEventListener('click', () => selectCar(1))
 el.startBtn.addEventListener('click', () => startTest())
@@ -1496,6 +1580,7 @@ function init() {
   updateScenarioInfo()
   updateCarInfo()
   createShowCar(true)
+  setMenuStep(0, { silent: true })
   resetHud()
   env.setShowroom(true)
   el.soundBtn.classList.toggle('is-off', sound.muted)
@@ -1512,6 +1597,7 @@ function init() {
 window.__crashlab = {
   state, cam, show, renderer, scene, camera,
   startTest, finishTest, pauseTest, resumeTest, backToLab, toggleSlow, cycleCamera,
+  setMenuStep, advanceMenu, selectCarByIndex,
   // Advance the simulation without rendering (used by automated tests on slow software GL).
   advance(seconds, step = 0.05) {
     for (let t = 0; t < seconds - 1e-6; t += step) update(Math.min(step, seconds - t))
